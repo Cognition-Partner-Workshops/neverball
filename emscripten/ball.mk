@@ -28,7 +28,9 @@ EM_CFLAGS := \
 
 DATA_ZIP := base-neverball.zip
 
-EM_PRELOAD := --preload-file $(DATA_ZIP)@/data/base-neverball.zip
+# Loose files take priority over the base archive in the browser build.
+EM_PRELOAD := --preload-file $(DATA_ZIP)@/data/base-neverball.zip \
+              --preload-file emscripten/alpine@/data
 
 LDFLAGS := $(GL4ES_DIR)/lib/libGL.a
 EM_LDFLAGS := \
@@ -144,7 +146,7 @@ BALL_OBJS := $(BALL_SRCS:.c=.emscripten.o)
 .PHONY: neverball
 neverball: $(JSDIR)/neverball.js $(JSDIR)/service-worker.js
 
-$(JSDIR)/neverball.js: $(BALL_OBJS) $(DATA_ZIP)
+$(JSDIR)/neverball.js: $(BALL_OBJS) $(DATA_ZIP) $(wildcard emscripten/alpine/*/* emscripten/alpine/*/*/*)
 	$(CC) -o $@ $(BALL_OBJS) $(CFLAGS) $(EM_CFLAGS) $(LDFLAGS) $(EM_LDFLAGS)
 
 $(JSDIR)/service-worker.js: $(JSDIR)/service-worker.in.js neverball-version.txt neverball-build.txt
