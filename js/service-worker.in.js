@@ -6,8 +6,7 @@ const urls = [
   '/neverball.data',
   '/neverball.js',
   '/neverball.wasm',
-  '/anim.mp4',
-  '/anim.jpg',
+  '/alpine.webp',
   '/favicon.svg',
 ];
 
