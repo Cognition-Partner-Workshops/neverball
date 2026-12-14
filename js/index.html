@@ -811,6 +811,7 @@ General Public License for more details.
 
             Neverball.run();
           } catch (error) {
+            this.disabled = false;
             Neverball.setStatusText(error.message);
           }
         },
@@ -1956,46 +1957,55 @@ General Public License for more details.
         this.setStatusText('Preparing runtime...');
 
         if ('serviceWorker' in navigator) {
-          const registration = await navigator.serviceWorker.register('./service-worker.js', {
-            updateViaCache: 'none',
-          });
-
-          this.updateVersionText();
-
-          if (registration.waiting) {
-            this.showUpdatePrompt(registration.waiting);
+          try {
+            await this.registerOfflineCache();
+          } catch (error) {
+            console.warn('Offline cache unavailable, continuing online.', error);
           }
-
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed') {
-                  if (navigator.serviceWorker.controller) {
-                    this.showUpdatePrompt(newWorker);
-                  }
-                }
-              });
-            }
-          });
-
-          let refreshing = false;
-          const hadController = Boolean(navigator.serviceWorker.controller);
-
-          // Only reload when replacing an active worker on version updates.
-          // On first run, acquiring a controller via clients.claim() must not
-          // trigger an unexpected reload while the game is launching.
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (hadController && !refreshing) {
-              refreshing = true;
-              window.location.reload();
-            }
-          });
         }
 
         await Neverball.initRuntime(Neverball_createEmscriptenModule);
 
         this.setStatusText('Ready to play. Good luck!');
+      },
+
+      registerOfflineCache: async function () {
+        const registration = await navigator.serviceWorker.register('./service-worker.js', {
+          updateViaCache: 'none',
+        });
+
+        this.updateVersionText();
+
+        if (registration.waiting) {
+          this.showUpdatePrompt(registration.waiting);
+        }
+
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed') {
+                if (navigator.serviceWorker.controller) {
+                  this.showUpdatePrompt(newWorker);
+                }
+              }
+            });
+          }
+        });
+
+        let refreshing = false;
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
+        // Only reload when replacing an active worker on version updates.
+        // On first run, acquiring a controller via clients.claim() must not
+        // trigger an unexpected reload while the game is launching.
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
+
       },
 
       showUpdatePrompt: function (worker) {
